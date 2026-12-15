@@ -8,7 +8,7 @@ export class BirdController {
     this.top = cal.top.noseY;
     this.span = Math.max(0.03, cal.low.noseY - cal.top.noseY);
     this.sensitivity = sensitivity;
-    this.filter = new OneEuro();
+    this.filter = new OneEuro(3, 10); // light smoothing: quick to react
     this.value = 0;
   }
   reset() { this.filter.reset(); }

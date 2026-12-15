@@ -101,6 +101,18 @@ test('bird follows the head within the calibrated range', () => {
   assert.ok(c.targetY() > high + 0.4);
 });
 
+test('the bird is equally quick up and down', () => {
+  const travel = (from, to) => {
+    const g = new Game({ mode: 'practice' });
+    g.bird.y = from;
+    let t = 0;
+    while (Math.abs(g.bird.y - to) > 0.05 && t < 2) { g.step(1 / 60, to); t += 1 / 60; }
+    return t;
+  };
+  assert.ok(Math.abs(travel(0.25, 0.7) - travel(0.7, 0.25)) < 0.02);
+  assert.ok(travel(0.7, 0.25) < 0.3);
+});
+
 test('tracking loss freezes, then resumes by itself after verification', () => {
   const m = new TrackingMonitor(cal);
   let t = 0;

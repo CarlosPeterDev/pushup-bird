@@ -1,8 +1,8 @@
-// Damped follow toward the head target, with a little extra pull downwards.
+// Critically damped follow toward the head target: same speed up and down.
 import { clamp, CFG } from './config.js';
 
-export function stepBird(bird, targetY, dt, stiffness = 90) {
-  const k = targetY > bird.y ? stiffness * 1.25 : stiffness;
+export function stepBird(bird, targetY, dt, stiffness = 320) {
+  const k = stiffness;
   const c = 2 * Math.sqrt(k);
   bird.vy += (k * (targetY - bird.y) - c * bird.vy) * dt;
   bird.y += bird.vy * dt;

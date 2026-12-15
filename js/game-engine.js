@@ -30,8 +30,8 @@ export class Game {
     this.bird.time += dt;
     this.grace = Math.max(0, this.grace - dt);
     // Softer follow right after a resume so the bird never jumps.
-    stepBird(this.bird, targetY, dt, this.grace > 0 ? 18 : 90);
-    this.bird.tilt = Math.max(-0.5, Math.min(0.9, this.bird.vy * 1.6));
+    stepBird(this.bird, targetY, dt, this.grace > 0 ? 18 : 320);
+    this.bird.tilt = Math.max(-0.5, Math.min(0.9, this.bird.vy * 1.1));
     if (this.mode === 'practice') { this.scroll += 0.08 * dt; return events; }
 
     const speed = this.stage.speed;
@@ -43,7 +43,7 @@ export class Game {
     }
     for (const p of this.pipes) {
       p.x -= speed * dt;
-      if (!p.passed && p.x + CFG.pipeWidth / 2 < this.birdX) {
+      if (!p.passed && p.x + CFG.pipeWidth / 2 < this.birdX - CFG.bird.radius) { // tail clear too
         p.passed = true;
         this.score++;
         events.push({ type: 'score', score: this.score });
