@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <!-- connect-src 'self': the page cannot send data to any other server. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="theme-color" content="#2b5f8a">
+  <title>Push-up Bird</title>
+  <link rel="icon" href="assets/icon.svg">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <video id="camera" playsinline muted autoplay></video>
+  <div id="shade"></div>
+  <canvas id="stage"></canvas>
+
+  <div id="hud" hidden>
+    <div class="hud-top">
+      <button id="btn-exit" class="icon" aria-label="Exit">✕</button>
+      <div class="scorebox"><div id="score">0</div><div id="stage-name"></div></div>
+      <button id="btn-pause" class="icon" aria-label="Pause">❚❚</button>
+    </div>
+    <div class="hud-row">
+      <span class="chip"><i id="track-dot"></i><span id="track-text">Tracking</span></span>
+      <span class="chip" id="warn-chip">⚠ <span id="warnings">0/3</span></span>
+      <button class="chip" id="btn-mute" aria-label="Mute">♪ On</button>
+    </div>
+    <div class="hud-bottom">
+      <span class="chip" id="phase">Top</span>
+      <span class="chip" id="reps">0 reps</span>
+      <span class="chip" id="knee-status"></span>
+      <button class="chip" id="btn-recal" hidden>Recalibrate</button>
+    </div>
+  </div>
+
+  <div id="notice" hidden role="status">
+    <div class="panel">
+      <h2 id="notice-title"></h2>
+      <p id="notice-text"></p>
+      <div id="notice-big"></div>
+    </div>
+  </div>
+  <div id="toast" hidden role="alert"></div>
+
+  <main id="screen"></main>
+  <div id="rotate" hidden><div class="panel"><h2>Turn your phone upright</h2><p>Push-up Bird is played in portrait.</p></div></div>
+  <noscript>Push-up Bird needs JavaScript.</noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

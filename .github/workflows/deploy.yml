@@ -1,0 +1,63 @@
+name: Test and deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Logic tests
+        run: npm test
+      - name: Browser test (simulated poses)
+        run: |
+          npm install --no-save playwright@1.56.0
+          npx playwright install --with-deps chromium
+          python3 -m http.server 8080 >/dev/null 2>&1 &
+          sleep 2
+          URL=http://localhost:8080/ node tests/e2e.cjs
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use the official pose model from Google
+        run: |
+          url=https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task
+          model=assets/models/pose_landmarker_lite.task
+          curl -fsSL "$url" -o /tmp/official.task
+          if cmp -s /tmp/official.task "$model"; then
+            echo "::notice::Committed model is identical to the official one"
+          else
+            echo "::warning::Committed model differs from the official one; deploying the official one"
+          fi
+          cp /tmp/official.task "$model"
+      - name: Collect site files
+        run: |
+          mkdir site
+          cp -r index.html css js assets site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
