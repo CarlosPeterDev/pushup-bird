@@ -31,7 +31,7 @@ Do not push through pain. This is a game, not medical or training advice.
 - **Classic Endless:** pipes, score, stages Easy → Endless Challenge, three knee warnings.
 - **Practice:** no pipes, no game over, tracking points visible, recalibrate at any time.
 
-Stages change gap size and scroll speed. The **time between pipes comes from your calibration pace** (3.6–7 s) and never gets shorter, so progress never requires faster push-ups.
+Each stage narrows the gap and speeds up the scroll. Pipe heights are random across your calibrated range. The **time between pipes comes from your calibration pace** (2.2–4.5 s) and does not get shorter with the stage, and a height change is limited to what you can reach at that pace.
 
 ## Privacy
 

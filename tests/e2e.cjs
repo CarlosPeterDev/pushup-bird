@@ -51,6 +51,8 @@ const SHOTS = process.env.SHOTS;
 
   await sim({ mode: 'top' });
   await page.waitForTimeout(3200);
+  // This section checks counting and freezing, not aiming: switch collisions off.
+  await page.evaluate(() => { window.__peek().game.grace = 1e9; });
   await sim({ mode: 'cycle' });
   await waitText('#reps', /^[2-9]/, 20000);
   step('repetitions are counted in play');

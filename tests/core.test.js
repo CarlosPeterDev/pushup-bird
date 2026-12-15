@@ -180,6 +180,20 @@ test('a bird following the gaps scores; a still bird crashes', () => {
   assert.equal(still.over, true);
 });
 
+test('pipe heights vary but stay reachable at the player pace', () => {
+  for (const repMs of [1500, 3000, 8000]) {
+    let seed = 7;
+    const gen = new PipeGenerator(repMs, () => (seed = (seed * 48271) % 2147483647) / 2147483647);
+    const depths = [];
+    for (let i = 0; i < 300; i++) { gen.next(i, 1); depths.push(gen.depth); }
+    assert.ok(depths.every((d) => d >= 0 && d <= 0.85));
+    for (let i = 1; i < depths.length; i++) {
+      assert.ok(Math.abs(depths[i] - depths[i - 1]) <= gen.maxChange + 1e-9);
+    }
+    assert.ok(new Set(depths.map((d) => Math.round(d * 10))).size >= 8, 'many different heights');
+  }
+});
+
 test('harder stages never require a faster exercise pace', () => {
   const gen = new PipeGenerator(3000);
   const times = STAGES.map((s) => { gen.count = 1; return gen.spacing(s.from) / s.speed; });
