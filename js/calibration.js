@@ -44,7 +44,8 @@ export class Calibrator {
       const span = t - this.samples[0].t;
       if (span >= 1300 && std(this.samples.map((s) => s.noseY)) < 0.025) {
         const m = (k) => median(this.samples.map((s) => s[k]));
-        this.top = { noseY: m('noseY'), ext: m('ext'), elbow: m('elbow'), sw: m('sw'), shoulderY: m('shoulderY') };
+        this.top = { noseY: m('noseY'), ext: m('ext'), elbow: m('elbow'), sw: m('sw'), shoulderY: m('shoulderY'), neck: m('neck') };
+        this.top.wristY = [0, 1].map((side) => median(this.samples.filter((s) => s.hands[side]).map((s) => s.hands[side].y)));
         const knees = this.samples.filter((s) => s.knees.length);
         this.top.knee = knees.length > this.samples.length * 0.7
           ? {
@@ -65,7 +66,7 @@ export class Calibrator {
     const headDrop = f.noseY - this.top.noseY;
     if (drop > 0.2 && bend > 30 && headDrop > 0.03) {
       this.startedDown ??= t;
-      if (!this.low || f.ext < this.low.ext) this.low = { noseY: f.noseY, ext: f.ext, elbow: f.elbow };
+      if (!this.low || f.ext < this.low.ext) this.low = { noseY: f.noseY, ext: f.ext, elbow: f.elbow, neck: f.neck };
       this.message = 'Good — push back up when ready';
     } else if (this.low && drop < (this.top.ext - this.low.ext) * 0.25 && bend < (this.top.elbow - this.low.elbow) * 0.35) {
       this.stage = 'done';
@@ -84,9 +85,10 @@ export function guidance(f) {
       nobody: 'No one detected — get in front of the camera',
       'upper-body': 'Show your head and both shoulders',
       'too-far': 'Move closer to the camera',
-      arms: 'Show at least one whole arm, hand included',
+      arms: 'Your hands are out of the picture — move back or bring them closer',
     }[f.reason] || 'Adjust your position';
   }
+  if (f.hands.some((h) => !h)) return 'Both hands must be in the picture — move back or bring them closer';
   if (f.sw > 0.5) return 'Move a little farther from the camera';
   if (f.sw < 0.1) return 'Move closer to the camera';
   if (f.centerX < 0.25 || f.centerX > 0.75) return 'Move to the middle of the picture';

@@ -88,16 +88,24 @@ const SHOTS = process.env.SHOTS;
   await waitText('#score', /^[1-9]/, 30000);
   step('pipes are passed and scored');
   await shot('2b-scored');
-  for (let i = 1; i <= 3; i++) {
-    await sim({ mode: 'follow', opts: { knees: 'down' } });
-    await waitText('#warnings', new RegExp(`^${i}/3`), 8000);
+  await sim({ mode: 'follow', opts: { handOut: true } });
+  await waitText('#notice-title', /Hand out of view/, 5000);
+  assert.match(await text('#warnings'), /^0\/3/);
+  step('a hand out of view gives a hint without a warning');
+  await sim({ mode: 'follow' });
+  await page.waitForTimeout(500);
+  const breaches = [{ handUp: true }, { headOnly: 0.12 }, { knees: 'down' }];
+  for (let i = 0; i < 3; i++) {
+    await sim({ mode: 'follow', opts: breaches[i] });
+    await waitText('#warnings', new RegExp(`^${i + 1}/3`), 8000);
+    await shot(`2c-warning-${i + 1}`);
     await sim({ mode: 'follow' });
-    if (i < 3) await page.waitForTimeout(2600);
+    if (i < 2) await page.waitForTimeout(2600);
   }
   await waitText('#screen', /Game over/);
-  assert.match(await text('#screen'), /three possible knee contacts/);
+  assert.match(await text('#screen'), /three warnings: hand off the floor, only your head moved, possible knee contact/);
   assert.match(await text('#screen'), /Modified \(knee\) push-ups are a valid/);
-  step('third knee warning ends the session with an explanation');
+  step('knee and cheat warnings share a counter; the third ends the session with an explanation');
   await shot('4-results');
   assert.equal(await page.evaluate(() => document.getElementById('camera').srcObject), null);
   step('camera is released after the session');

@@ -28,7 +28,7 @@ Do not push through pain. This is a game, not medical or training advice.
 
 ## Modes
 
-- **Classic Endless:** pipes, score, stages Easy → Endless Challenge, three knee warnings.
+- **Classic Endless:** pipes, score, stages Easy → Endless Challenge, three warnings.
 - **Practice:** no pipes, no game over, tracking points visible, recalibrate at any time.
 
 Each stage narrows the gap and speeds up the scroll. Pipe heights are random across your calibrated range. The **time between pipes comes from your calibration pace** (2.2–4.5 s) and does not get shorter with the stage, and a height change is limited to what you can reach at that pace.
@@ -55,7 +55,9 @@ main.js connects everything
 
 - **Repetition:** `top → down → bottom → up → top`. Reaching the bottom needs elbow bend, shoulder drop *and* head drop, with separate thresholds in each direction. Head movement alone never counts. A tracking gap over 0.4 s discards the repetition.
 - **Wrists** are used in addition to the nose, shoulders, elbows, hips and knees, because an elbow angle cannot be measured without them.
-- **Knee warning:** needs knees clearly visible, two of three independent signals against your calibrated position, held 0.9 s; then 2 s clear before another can count. Otherwise the HUD says "Knees: not visible" and nothing is counted.
+- **Warnings (one shared counter of 3):** knees on the floor; a hand off the floor (wrist up near shoulder height or lifted from its calibrated spot); only the head moving; dipping with straight arms. Each must hold 0.7–1.3 s, then 2 s of clean movement before another can count. Practice Mode only reports them.
+- **Knee check:** needs knees clearly visible and two of three signals against your calibrated position. Otherwise the HUD says "Knees: not visible".
+- **Hand out of the picture:** advice to move back or bring hands closer, never a warning. Calibration needs both hands visible.
 - **Level:** shown only after 3 sessions with 5+ repetitions and 70%+ tracking, from consistency (50%), completion rate (30%) and steadiness (20%). Advanced needs 5 sessions.
 - **Performance:** lite model, 640×480 capture, inference capped at 24 fps and slowed on weak devices, GPU with CPU fallback.
 
@@ -79,6 +81,7 @@ node tests/e2e.cjs                         # whole app in Chromium, simulated po
 ## Known limitations
 
 - Thresholds are tuned on simulated data and need adjustment after real use.
+- Anti-cheat rules are estimates from one camera, tested only with simulated poses; they can miss or misjudge, and can be switched off in Settings.
 - From a front camera your knees and hips are usually hidden behind your torso, so knee warnings will often be unavailable. A slight side angle can help. Knee detection is **not validated**; treat it as a rough estimate.
 - Elbow angles rely on MediaPipe's depth estimate and are noisier than 2D positions.
 - Analytics compare your own sessions. They are not strength or fitness measurements.

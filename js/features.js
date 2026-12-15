@@ -42,6 +42,9 @@ export function extractFeatures(pose, aspect = 0.75) {
   const hipY = hipsSeen ? (L[LM.L_HIP].y + L[LM.R_HIP].y) / 2 : null;
   const torsoDrop = hipsSeen ? (hipY - shoulderY) / sw : null;
 
+  // [left, right] wrists; null when that hand is not in the picture.
+  const hands = [LM.L_WRIST, LM.R_WRIST].map((i) => (seen(L[i]) ? { y: L[i].y, below: (L[i].y - shoulderY) / sw } : null));
+
   const knees = [];
   for (const [k, h, s] of [[LM.L_KNEE, LM.L_HIP, LM.L_SHOULDER], [LM.R_KNEE, LM.R_HIP, LM.R_SHOULDER]]) {
     if (seen(L[k], CFG.kneeVisibility) && seen(L[h], CFG.minVisibility) && (left || right)) {
@@ -60,6 +63,8 @@ export function extractFeatures(pose, aspect = 0.75) {
     noseY: nose.y,
     centerX: (ls.x + rs.x) / 2 / aspect, // 0..1 across the video
     shoulderY,
+    neck: (shoulderY - nose.y) / sw, // head height above the shoulders
+    hands,
     sw,
     elbow: mean(arms.map((a) => a.angle)),
     ext: mean(arms.map((a) => a.ext)),

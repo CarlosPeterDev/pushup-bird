@@ -7,7 +7,7 @@ import { Calibrator } from './calibration.js';
 import { PushupDetector } from './pushup-detector.js';
 import { BirdController } from './bird-controller.js';
 import { TrackingMonitor } from './tracking.js';
-import { SafetyManager } from './safety-manager.js';
+import { SafetyManager, WARNINGS } from './safety-manager.js';
 import { Game } from './game-engine.js';
 import { analyzeSession } from './player-analytics.js';
 import { Store } from './storage.js';
@@ -32,7 +32,7 @@ let wakeLock = null;
 const LOST_TEXT = {
   nobody: 'No one detected. Get back into push-up position.',
   'upper-body': 'Show your head and both shoulders.',
-  arms: 'Keep at least one whole arm and hand in view.',
+  arms: 'Your hands are out of the picture. Move back or bring them closer.',
   'too-far': 'Come a little closer.',
   'too-close': 'Move a little farther back.',
   'off-center': 'Move to the middle of the picture.',
@@ -139,7 +139,7 @@ function beginPlay(cal) {
   S.detector = new PushupDetector(cal);
   S.controller = new BirdController(cal, store.settings.sensitivity);
   S.monitor = new TrackingMonitor(cal);
-  S.safety = new SafetyManager(cal.top.knee, store.settings.kneeWarnings);
+  S.safety = new SafetyManager(cal, { knees: store.settings.kneeWarnings, cheats: store.settings.cheatWarnings });
   S.game = new Game({ mode: S.mode, repMs: cal.repMs, width: renderer.aspect });
   Object.assign(S, { phase: 'countdown', countFrom: now, lastCount: 4, goodMs: 0, totalMs: 0, playMs: 0, wasLost: false, paused: false });
   $('btn-pause').style.visibility = '';
@@ -167,13 +167,16 @@ function onPose(pose, now) {
 
   S.controller.update(f, now, S.detector.phase === 'ready');
   const warning = S.safety.update(f, now);
-  if (warning && S.mode === 'classic') {
-    audio.play('warning');
-    toast(`Warning ${warning.count} of 3: possible knee contact`);
-    if (warning.end) {
-      S.game.end('Session ended after three possible knee contacts.');
-      finishSoon();
-    }
+  if (!warning) return;
+  const { title, advice } = WARNINGS[warning.kind];
+  if (S.mode !== 'classic') return toast(`Practice, not counted: ${title}. ${advice}`);
+  audio.play('warning');
+  S.detector.interrupt(); // nothing done while breaking a rule counts as a rep
+  toast(`Warning ${warning.count} of 3: ${title}. ${advice}`);
+  if (warning.end) {
+    const list = S.safety.kinds.map((k) => WARNINGS[k].title).join(', ');
+    S.game.end(`Session ended after three warnings: ${list}.`);
+    finishSoon();
   }
 }
 
@@ -192,7 +195,11 @@ function updateTracking(now) {
     S.game.grace = 1.5;
     audio.play('restored');
   }
-  if (!lost) notice('');
+  // One hand missing: advice only. Never a warning.
+  S.handGoneSince = !lost && S.f.ok && S.f.hands.some((h) => !h) ? (S.handGoneSince ?? now) : null;
+  if (S.handGoneSince !== null && now - S.handGoneSince > 700) {
+    notice('Hand out of view', 'Move back or bring your hands closer. No warning counted.', '', true);
+  } else if (!lost) notice('');
   else if (m.state === 'countdown') notice('Found you', 'Hold still', m.countdown(now));
   else if (m.state === 'verifying') notice('Found you', 'Hold your position for a moment…');
   else if (m.counted || now - m.lostAt > 250) notice(m.reason === 'paused' ? 'Resuming' : 'Tracking lost', `${LOST_TEXT[m.reason] || ''} Your game is frozen.`);
@@ -284,7 +291,8 @@ function finish(reason) {
   const s = S;
   const summary = analyzeSession({
     reps: s.detector.reps, incomplete: s.detector.incomplete, goodMs: s.goodMs, totalMs: s.totalMs,
-    interruptions: s.monitor.interruptions, score: s.game.score, warnings: s.safety.warnings, mode: s.mode, durationMs: Math.round(s.playMs),
+    interruptions: s.monitor.interruptions, score: s.game.score, warnings: s.mode === 'classic' ? s.safety.warnings : 0,
+    warningKinds: s.mode === 'classic' ? s.safety.kinds : [], mode: s.mode, durationMs: Math.round(s.playMs),
   });
   teardown();
   const worthSaving = summary.reps > 0 || summary.score > 0 || summary.durationMs > 15000;

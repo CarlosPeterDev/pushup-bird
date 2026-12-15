@@ -10,7 +10,7 @@ const steadiness = (values, scale) => {
   return m ? clamp(Math.round(100 - (std(values) / Math.abs(m)) * scale), 0, 100) : null;
 };
 
-export function analyzeSession({ reps, incomplete, goodMs, totalMs, interruptions, score, warnings, mode, durationMs }) {
+export function analyzeSession({ reps, incomplete, goodMs, totalMs, interruptions, score, warnings, warningKinds = [], mode, durationMs }) {
   const tracking = totalMs > 0 ? goodMs / totalMs : null;
   const reliable = reps.length >= MIN_REPS && tracking !== null && tracking >= MIN_TRACKING;
   const r = (fn) => (reliable ? fn() : null);
@@ -27,6 +27,7 @@ export function analyzeSession({ reps, incomplete, goodMs, totalMs, interruption
     score,
     pipes: mode === 'classic' ? score : null,
     warnings,
+    warningKinds,
     reps: reps.length,
     incomplete,
     completionRate: attempts ? reps.length / attempts : null,
@@ -93,7 +94,10 @@ export function feedback(s, history) {
   if (s.reliable && s.symmetry === null) out.push('Left/right comparison needs both arms clearly visible.');
   else if (s.symmetry !== null && s.symmetry < 65) out.push('The camera saw a left/right elbow difference. Camera angle can cause this, so check you face it squarely.');
   if (s.completionRate !== null && s.completionRate < 0.7 && s.incomplete >= 2) out.push('Some movements turned back before your calibrated depth. Recalibrate if that depth no longer feels comfortable.');
-  if (s.warnings) out.push('Possible knee contact was seen. Modified (knee) push-ups are a valid variation; this mode just checks for the standard one.');
+  const kinds = s.warningKinds ?? [];
+  if (kinds.includes('knee')) out.push('Possible knee contact was seen. Modified (knee) push-ups are a valid variation; this mode just checks for the standard one.');
+  if (kinds.includes('hand')) out.push('A hand appeared to leave the floor.');
+  if (kinds.includes('head') || kinds.includes('arms')) out.push('The bird moved without a matching push-up movement. Lower your whole body and bend your elbows.');
   return out;
 }
 

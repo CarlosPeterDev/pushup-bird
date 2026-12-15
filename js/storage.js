@@ -2,7 +2,7 @@
 import { ACHIEVEMENTS } from './player-analytics.js';
 
 const KEY = 'pushupBird.v1';
-export const DEFAULT_SETTINGS = { music: 0.4, sfx: 0.7, muted: false, sensitivity: 1, kneeWarnings: true, skeleton: false };
+export const DEFAULT_SETTINGS = { music: 0.4, sfx: 0.7, muted: false, sensitivity: 1, kneeWarnings: true, cheatWarnings: true, skeleton: false };
 
 const fresh = () => ({ version: 1, best: 0, totalReps: 0, history: [], achievements: {}, settings: { ...DEFAULT_SETTINGS } });
 

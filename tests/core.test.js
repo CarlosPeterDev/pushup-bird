@@ -128,7 +128,7 @@ test('a one-frame flicker resumes quickly and is not an interruption', () => {
 });
 
 test('knee warnings: one per event, recovery required, ends at three', () => {
-  const s = new SafetyManager(cal.top.knee);
+  const s = new SafetyManager(cal);
   let t = 0;
   const feed = (o, ms) => {
     const out = [];
@@ -146,15 +146,65 @@ test('knee warnings: one per event, recovery required, ends at three', () => {
 });
 
 test('hidden knees never produce a warning', () => {
-  const s = new SafetyManager(cal.top.knee);
+  const s = new SafetyManager(cal);
   for (let t = 0; t < 5000; t += DT) assert.equal(s.update(feat({ knees: 'hidden' }), t), null);
   assert.equal(s.status, 'unverified');
 });
 
 test('normal push-ups do not trigger knee warnings', () => {
-  const s = new SafetyManager(cal.top.knee);
+  const s = new SafetyManager(cal);
   run(s, (ms) => ({ p: cycle(ms) }), 12000);
   assert.equal(s.warnings, 0);
+});
+
+// Feed one pose for `ms` and collect warnings.
+function watcher(options) {
+  const s = new SafetyManager(cal, options);
+  let t = 0;
+  const feed = (o, ms) => {
+    const out = [];
+    for (const end = t + ms; t < end; t += DT) {
+      const e = s.update(feat(typeof o === 'function' ? o(t) : o), t);
+      if (e) out.push(e.kind);
+    }
+    return out;
+  };
+  return { s, feed };
+}
+
+test('cheats are detected, one warning per event', () => {
+  assert.deepEqual(watcher().feed({ handUp: true }, 4000), ['hand']);
+  assert.deepEqual(watcher().feed({ headOnly: 0.12 }, 4000), ['head']);
+  assert.deepEqual(watcher().feed({ p: 0.9, straightArms: true }, 4000), ['arms']);
+});
+
+test('honest push-ups and shifting on the mat give no warnings', () => {
+  const { s, feed } = watcher();
+  feed((t) => ({ p: cycle(t) }), 12000);
+  feed((t) => ({ p: cycle(t, 1600), dx: 0.05 * Math.sin(t / 900) }), 6000);
+  assert.equal(s.warnings, 0);
+});
+
+test('a hand out of the picture is never a warning', () => {
+  const { s, feed } = watcher();
+  feed({ handOut: true }, 6000);
+  assert.equal(s.warnings, 0);
+  assert.equal(feat({ handOut: true }).hands[1], null);
+});
+
+test('knees and cheats share one counter that ends at three', () => {
+  const { s, feed } = watcher();
+  feed({ handUp: true }, 1500);
+  feed({}, 2500);
+  feed({ headOnly: 0.12 }, 1500);
+  feed({}, 2500);
+  assert.deepEqual(feed({ knees: 'down' }, 1500), ['knee']);
+  assert.equal(s.warnings, 3);
+  assert.deepEqual(s.kinds, ['hand', 'head', 'knee']);
+});
+
+test('anti-cheat can be switched off', () => {
+  assert.deepEqual(watcher({ cheats: false }).feed({ handUp: true }, 4000), []);
 });
 
 test('pipe collision', () => {

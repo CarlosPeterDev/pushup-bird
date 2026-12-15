@@ -73,7 +73,7 @@ export function results(s, outcome, store, reason, actions) {
     ${card('Your progress', `<p>${prog.level ?? 'No level yet'}</p><p class="small">${prog.explanation[0]}</p>`)}
     ${movementCard(s)}
     ${outcome.unlocked.length ? card('Achievements unlocked', list(outcome.unlocked.map((a) => `<b>${a.name}</b>: ${a.text}`))) : ''}
-    ${s.warnings ? '<p class="small">Modified (knee) push-ups are a valid exercise variation and are not wrong. Knee detection here is a camera estimate and can be mistaken.</p>' : ''}
+    ${s.warningKinds.includes('knee') ? '<p class="small">Modified (knee) push-ups are a valid exercise variation and are not wrong. Knee detection here is a camera estimate and can be mistaken.</p>' : ''}
     <button class="btn" data-go="menu">Main menu</button>
   `, actions);
 }
@@ -120,7 +120,7 @@ export function settings(store, onChange, actions) {
     <h1>Settings</h1>
     ${card('Audio', range('music', 'Music', 0, 1, 0.05) + range('sfx', 'Effects', 0, 1, 0.05) + check('muted', 'Mute all'))}
     ${card('Control', range('sensitivity', 'Head sensitivity', 0.8, 1.4, 0.05) + '<p class="small">Higher means less head movement for the same bird movement.</p>')}
-    ${card('Camera', check('kneeWarnings', 'Knee warnings') + check('skeleton', 'Show tracking points') + '<p class="small">Turn knee warnings off if you do modified push-ups.</p>')}
+    ${card('Camera', check('kneeWarnings', 'Knee warnings') + check('cheatWarnings', 'Anti-cheat warnings') + check('skeleton', 'Show tracking points') + '<p class="small">Turn knee warnings off if you do modified push-ups. Turn anti-cheat off if it warns you wrongly.</p>')}
     ${back}
   `, actions);
   $('screen').oninput = (e) => {
